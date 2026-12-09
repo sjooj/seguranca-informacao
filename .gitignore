@@ -13,9 +13,10 @@ data/
 # Pesos de modelos treinados (reprodutíveis via scripts)
 results/models/
 
-# Sistema operacional e IDEs
+# Sistema operacional, logs e IDEs
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 *.log
+logs/
