@@ -1,8 +1,8 @@
-\begin{table*}[tbp]
+\begin{table}[p]
 \centering
 \caption{Comparação de desempenho dos detectores S-MAD no conjunto de teste (\textit{subject-disjoint}) sob condição limpa (PNG) e compressão JPEG ($Q \in \{90, 75, 50\}$).}
 \label{tab:smad_robustness}
-\small
+\normalsize
 \begin{tabular}{llcccc}
 \toprule
 Modelo & Condição & EER (\%) $\downarrow$ & $\text{BPCER}_{10}$ (\%) $\downarrow$ & $\text{BPCER}_{20}$ (\%) $\downarrow$ & AUC $\uparrow$ \\
@@ -28,4 +28,4 @@ ResNet18 JPEG-Aug (2C+) & JPEG Q=75 & 1.52 & 0.00 & 0.00 & 0.9996 \\
 ResNet18 JPEG-Aug (2C+) & JPEG Q=50 & 0.00 & 0.00 & 0.00 & 1.0000 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}

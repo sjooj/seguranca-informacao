@@ -115,7 +115,11 @@ A Figura~\ref{fig:fft} evidencia a atenuação consistente de $-0{,}25$ a $-0{,}
   \label{fig:cnn}
 \end{figure*}
 
+\clearpage
+\onecolumn
 \input{results/tables/final_comparison.tex}
+\clearpage
+\twocolumn
 
 Em condição limpa (PNG), LBP+SVM e ResNet18 Limpo atingem separação perfeita (EER 0{,}00\%, AUC 1{,}0000), seguidos por ResNet18 JPEG-Aug (EER 2{,}38\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 0{,}9993) e 2D-FFT (EER 4{,}55\%, AUC 0{,}9971). Sob compressão JPEG, porém, a diferença entre paradigmas torna-se drástica: em $Q=50$, LBP+SVM degrada para EER de 21{,}43\% ($\text{BPCER}_{20}=57{,}14\%$) e 2D-FFT colapsa para 35{,}71\% (AUC 0{,}7125), pois a quantização DCT elimina justamente a micro-textura e as altas frequências exploradas por ambos.
 
