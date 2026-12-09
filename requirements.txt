@@ -1,0 +1,19 @@
+# Dependências principais do projeto (Python 3.14)
+# Nota sobre facenet-pytorch: a wheel 2.6.0 declara pins antigos (numpy<2, torch<2.3),
+# mas é puro Python e compatível com torch/numpy modernos. Instale após este arquivo com:
+#   pip install --no-deps facenet-pytorch==2.6.0
+
+numpy==2.5.5
+pandas==3.1.1
+scipy==1.18.1
+opencv-python==5.1.0.95
+scikit-image==0.26.0
+scikit-learn==1.9.1
+matplotlib==3.11.2
+pillow==13.0.0
+joblib==1.6.0
+tqdm==4.70.1
+requests==2.34.2
+torch==2.15.0
+torchvision==0.29.2
+pytest==9.2.0

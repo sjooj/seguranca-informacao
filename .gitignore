@@ -1,0 +1,21 @@
+# Ambientes virtuais e cache Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+
+# Dados brutos e processados (reprodutíveis via scripts)
+data/
+
+# Pesos de modelos treinados (reprodutíveis via scripts)
+results/models/
+
+# Sistema operacional e IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

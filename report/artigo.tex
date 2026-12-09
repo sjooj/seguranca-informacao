@@ -1,0 +1,126 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{caption}
+
+\title{\textbf{Avaliação de Vulnerabilidade Biométrica e Robustez de Detectores S-MAD contra Ataques de Face Morphing sob Compressão JPEG}}
+\author{
+  Autor(es) — Disciplina de Segurança da Informação \\
+  \small Análise Forense Digital e Biometria
+}
+\date{Dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Ataques de \textit{face morphing} comprometem a segurança de sistemas de reconhecimento facial e documentos eletrônicos de viagem (eMRTDs) ao combinar duas identidades reais em uma única fotografia de cadastro. Este trabalho avalia, sobre o conjunto FRLL (102 sujeitos), (i) a vulnerabilidade biométrica de reconhecedores FaceNet (\texttt{VGGFace2} e \texttt{CASIA-WebFace}) via MMPMR em $\text{FMR}=1\%$ e $0{,}1\%$; e (ii) o desempenho comparativo, em protocolo estritamente \textit{subject-disjoint}, de detectores S-MAD em três paradigmas --- micro-textura espacial (LBP+SVM), domínio da frequência (2D-FFT+SVM) e aprendizado profundo (ResNet18) --- acrescidos de uma extensão com compressão JPEG estocástica ($Q \in [40, 95]$) no treinamento. Apesar de verificação nominal quase perfeita ($\text{EER} \le 0{,}06\%$), os reconhecedores atingem MMPMR de 88{,}41\% e 91{,}77\% em $\text{FMR}=1\%$. Enquanto LBP+SVM (EER 0{,}00\%) e 2D-FFT (EER 2{,}38\%) separam quase perfeitamente imagens PNG limpas, a compressão JPEG ($Q=50$) degrada drasticamente ambos (EER de 23{,}81\% e 40{,}48\%, respectivamente). \textit{[PREENCHER APÓS EXECUÇÃO GPU: resumo da ResNet18 Limpa vs.\ JPEG-Aug]}.
+\end{abstract}
+
+\section{Introdução}
+A expansão de sistemas automatizados de reconhecimento facial em controles fronteiriços (\textit{eGates}), emissão de passaportes eletrônicos (eMRTDs, regidos pelo ICAO Doc 9303~\cite{icao9303}) e processos digitais de verificação de identidade (KYC) tornou o ataque de \textit{face morphing} uma preocupação central de segurança. Formulado por Ferrara et al.~\cite{ferrara2014magic} como \textit{The Magic Passport}, o ataque mescla duas faces distintas em uma única imagem capaz de autenticar ambos os indivíduos.
+
+Detectores forenses de imagem única (\textit{Single-Image Morphing Attack Detection} --- S-MAD) buscam identificar vestígios sutis da manipulação ainda na etapa de submissão da fotografia. Contudo, na prática, imagens enviadas a portais web e armazenadas em chips de passaportes sofrem compressão JPEG com perdas, o que elimina pistas de alta frequência e compromete detectores treinados apenas em imagens limpas~\cite{neubert2018extended,venkatesh2021face}.
+
+Este artigo responde a quatro perguntas de pesquisa: \textbf{RQ1} (qual a vulnerabilidade real de sistemas FaceNet via MMPMR?), \textbf{RQ2} (como comparam LBP, 2D-FFT e ResNet18 em condição limpa sob protocolo \textit{subject-disjoint}?), \textbf{RQ3} (como a compressão JPEG $Q \in \{90, 75, 50\}$ degrada cada paradigma?) e \textbf{RQ4} (o treinamento da ResNet18 com compressão JPEG estocástica recupera a robustez sem perder acurácia no cenário limpo?).
+
+\section{Revisão da Literatura}
+Scherhag et al.~\cite{scherhag2017biometric} formalizaram a métrica \textit{Mated Morph Presentation Match Rate} (MMPMR) para medir a fração de \textit{morphs} $M(A, B)$ aceitos simultaneamente para ambos os progenitores no limiar $\tau$:
+\begin{equation}
+\text{MMPMR}(\tau) = \frac{1}{M} \sum_{m=1}^{M} \mathbb{I}\!\left[\min\!\left(s(M_m, P_{A_m}),\; s(M_m, P_{B_m})\right) \ge \tau\right].
+\end{equation}
+Raghavendra et al.~\cite{raghavendra2016detecting} inauguraram a linha de S-MAD baseada em descritores de micro-textura (LBP/BSIF + SVM). Revisões subsequentes~\cite{scherhag2019face,venkatesh2021face} destacam a necessidade de pareamento por similaridade/gênero~\cite{sarkar2020vulnerability}, particionamento \textit{subject-disjoint}, avaliação sob pós-processamento~\cite{neubert2018extended} e adoção das métricas padronizadas pelas normas ISO/IEC 30107-3~\cite{iso30107_3} e ISO/IEC 20059~\cite{iso20059} (APCER/MACER, BPCER, EER, $\text{BPCER}_{10}$, $\text{BPCER}_{20}$ e curvas DET).
+
+\section{Metodologia}
+\subsection{Dataset, Morphing e Protocolo Subject-Disjoint}
+Utilizou-se o \textit{Face Research Lab London Set} (FRLL v5)~\cite{debruine2017frll}, composto por 102 sujeitos (53 masculino, 49 feminino), fotos frontais neutras e sorrindo e 189 \textit{landmarks} oficiais. Os sujeitos foram particionados de forma estratificada por gênero (seed 42) em 60\% treino (61 sujeitos), 20\% validação (20 sujeitos) e 20\% teste (21 sujeitos) \textbf{antes} do pareamento, assegurando interseção nula entre splits.
+
+Dentro de cada partição, os \texttt{top-5} pares mais similares do mesmo gênero (via \textit{embeddings} FaceNet \texttt{vggface2}~\cite{schroff2015facenet}) foram combinados ($\alpha=0{,}5$) por triangulação de Delaunay e \textit{warp} afim OpenCV sobre os 189 \textit{landmarks} + 8 pontos de borda, totalizando 328 \textit{morphs} e 204 \textit{bona fides} (532 imagens), todos recortados em $224\times 224$ PNG via MTCNN (Figura~\ref{fig:morphs}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{../results/figures/sample_morphs.png}
+  \caption{Exemplos de \textit{morphs} gerados sobre os 189 \textit{landmarks} do FRLL ($\alpha=0{,}5$, $224\times 224$).}
+  \label{fig:morphs}
+\end{figure}
+
+\subsection{Detectores S-MAD Avaliados}
+Comparam-se quatro detectores no mesmo conjunto de teste:
+\begin{itemize}
+  \item \textbf{LBP+SVM (2A):} Uniform LBP multi-escala ($R\in\{1,2,3\}, P=8R$) em grade $4\times 4$ (864 atributos) + \texttt{StandardScaler} + SVM (hiperparâmetros selecionados na validação).
+  \item \textbf{2D-FFT (2B):} Perfil azimutal 1D (112 bandas) do log-espectro de potência com janela de Hann 2D + SVM/RF.
+  \item \textbf{ResNet18 Limpo (2C):} \textit{Fine-tuning} da ResNet18~\cite{he2016resnet} com \texttt{BCEWithLogitsLoss(pos\_weight)}, AdamW ($\text{lr}=10^{-4}$), \textit{early stopping} na validação e \textit{horizontal flip}.
+  \item \textbf{ResNet18 JPEG-Aug (2C+):} Mesma configuração de 2C acrescida de compressão JPEG estocástica ($Q \sim \mathcal{U}[40,95]$, $p=0{,}75$) durante o treinamento.
+\end{itemize}
+
+\section{Experimentos e Discussão}
+
+\subsection{Vulnerabilidade Biométrica (RQ1)}
+Utilizando fotos neutras/\textit{morphs} como cadastro e fotos sorrindo como \textit{probe} (102 genuínos, 5.108 impostores do mesmo gênero e 328 \textit{morphs}), a Tabela~\ref{tab:vuln} e a Figura~\ref{fig:vuln} comprovam severa vulnerabilidade em ambos os modelos FaceNet.
+
+\begin{table}[htbp]
+\centering
+\caption{Vulnerabilidade biométrica do FaceNet (FRLL, 328 \textit{morphs}).}
+\label{tab:vuln}
+\begin{tabular}{lcccc}
+\toprule
+Modelo & FMR alvo & $\tau$ & FNMR (\%) & MMPMR (\%) \\
+\midrule
+VGGFace2 & 1{,}0\% & 0{,}5043 & 0{,}00 & \textbf{88{,}41} \\
+VGGFace2 & 0{,}1\% & 0{,}6552 & 0{,}00 & \textbf{43{,}90} \\
+\midrule
+CASIA-WebFace & 1{,}0\% & 0{,}5523 & 0{,}00 & \textbf{91{,}77} \\
+CASIA-WebFace & 0{,}1\% & 0{,}6506 & 0{,}00 & \textbf{69{,}51} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{../results/figures/score_distributions.png}
+  \caption{Distribuições de similaridade de cosseno (impostores, \textit{morphs} $\min(A,B)$ e genuínos) e limiares em $\text{FMR}=1\%$ e $0{,}1\%$.}
+  \label{fig:vuln}
+\end{figure}
+
+\subsection{Assinatura Espectral e Robustez sob JPEG (RQ2--RQ4)}
+A Figura~\ref{fig:fft} evidencia a queda consistente de $-0{,}25$ a $-0{,}38$ na log-potência espectral dos \textit{morphs} para frequências radiais $r \ge 20$. A Tabela~\ref{tab:smad_robustness} (importada automaticamente de \texttt{results/tables/final\_comparison.tex}) e a Figura~\ref{fig:eer} sintetizam a degradação dos detectores sob compressão JPEG.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{../results/figures/fft_radial_profile.png}
+  \caption{Perfil azimutal médio da 2D-FFT e diferença espectral $\Delta = \text{Morph} - \text{Bona Fide}$.}
+  \label{fig:fft}
+\end{figure}
+
+\input{../results/tables/final_comparison.tex}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{../results/figures/eer_vs_jpeg.png}
+  \caption{Evolução da EER e ROC-AUC no conjunto de teste sob compressão JPEG ($Q \in \{90, 75, 50\}$).}
+  \label{fig:eer}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{../results/figures/det_jpeg50.png}
+  \caption{Curva DET comparativa sob compressão JPEG $Q=50$ (conjunto de teste).}
+  \label{fig:det50}
+\end{figure}
+
+Observa-se que, enquanto LBP+SVM (EER 0{,}00\%) e 2D-FFT (EER 2{,}38\%) exibem excelente separação em PNG limpo, a compressão JPEG compromete severamente ambos os paradigmas clássicos: LBP salta para 10{,}61\% já em $Q=90$ e 23{,}81\% em $Q=50$ ($\text{BPCER}_{20}=56{,}43\%$); já a 2D-FFT resiste melhor em $Q=90$ (4{,}55\%) e $Q=75$ (14{,}29\%), mas colapsa em $Q=50$ (40{,}48\%, $\text{AUC}=0{,}6753$). \textit{[PREENCHER APÓS EXECUÇÃO GPU: análise comparativa entre ResNet18 Limpo (2C) e ResNet18 JPEG-Aug (2C+) na Tabela~\ref{tab:smad_robustness} e Figuras~\ref{fig:eer}--\ref{fig:det50}]}.
+
+\section{Conclusões e Trabalhos Futuros}
+Os resultados comprovam que reconhecedores faciais de altíssima acurácia nominal permanecem altamente vulneráveis ao \textit{face morphing} (MMPMR até 91{,}77\% em $\text{FMR}=1\%$) e que detectores S-MAD clássicos perdem drástica eficácia sob compressão JPEG realista. \textit{[PREENCHER APÓS EXECUÇÃO GPU: conclusão sobre o ganho da extensão 2C+]}. Como trabalhos futuros, destacam-se a avaliação \textit{cross-generator} com FRLL-Morphs (WebMorph e StyleGAN2), testes sob canal físico \textit{print-and-scan} e integração com detectores diferenciais (D-MAD).
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
