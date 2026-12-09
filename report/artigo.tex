@@ -97,39 +97,47 @@ CASIA-WebFace & 0{,}1\% & 0{,}6460 & 0{,}00 & \textbf{70{,}82} \\
 }
 \end{table}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.92\textwidth]{results/figures/score_distributions.png}
-  \caption{Distribuições de similaridade de cosseno (impostores, \textit{morphs} $\min(A,B)$ e genuínos) e limiares em $\text{FMR}=1\%$ e $0{,}1\%$.}
-  \label{fig:vuln}
-\end{figure*}
-
 \subsection{Assinatura Espectral e Robustez sob JPEG (RQ2--RQ4)}
-A Figura~\ref{fig:fft} evidencia a atenuação consistente de $-0{,}25$ a $-0{,}38$ na log-potência espectral dos \textit{morphs} para frequências radiais $r \ge 20$. A Tabela~\ref{tab:smad_robustness} (apresentada na página seguinte em coluna única), juntamente com as Figuras~\ref{fig:det50}--\ref{fig:cnn}, sintetiza o desempenho dos quatro detectores frente à compressão JPEG.
+A Figura~\ref{fig:fft} evidencia a atenuação consistente de $-0{,}25$ a $-0{,}38$ na log-potência espectral dos \textit{morphs} para frequências radiais $r \ge 20$. A Tabela~\ref{tab:smad_robustness} e as Figuras~\ref{fig:det50}--\ref{fig:cnn} (apresentadas nas duas páginas seguintes em largura total) sintetizam o desempenho dos quatro detectores frente à compressão JPEG.
 
 Em condição limpa (PNG), LBP+SVM e ResNet18 Limpo atingem separação perfeita (EER 0{,}00\%, AUC 1{,}0000), seguidos por ResNet18 JPEG-Aug (EER 2{,}38\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 0{,}9993) e 2D-FFT (EER 4{,}55\%, AUC 0{,}9971). Sob compressão JPEG, porém, a diferença entre paradigmas torna-se drástica: em $Q=50$, LBP+SVM degrada para EER de 21{,}43\% ($\text{BPCER}_{20}=57{,}14\%$) e 2D-FFT colapsa para 35{,}71\% (AUC 0{,}7125), pois a quantização DCT elimina justamente a micro-textura e as altas frequências exploradas por ambos.
 
-\begin{figure}[b]
-  \centering
-  \includegraphics[width=0.95\columnwidth]{results/figures/fft_radial_profile.png}
-  \caption{Perfil azimutal médio da 2D-FFT e diferença espectral $\Delta = \text{Morph} - \text{Bona Fide}$.}
-  \label{fig:fft}
-\end{figure}
-
 A ResNet18 Limpa (2C) mostra resiliência muito superior aos métodos clássicos graças a pistas estruturais de médio alcance, mas ainda sofre degradação monotônica até EER de 6{,}06\% ($\text{BPCER}_{20}=6{,}43\%$) em $Q=50$. Por fim, a modificação \textbf{ResNet18 JPEG-Aug (2C+)} responde positivamente à RQ4: reduz a EER em $Q=75$ pela metade (3{,}03\% $\rightarrow$ 1{,}52\%, $\text{BPCER}_{20}=0{,}00\%$) e zera o erro em $Q=50$ (\textbf{EER 0{,}00\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 1{,}0000}), com custo desprezível em PNG limpo (apenas 1 amostra \textit{bona fide} limítrofe, mantendo $\text{BPCER}_{20}=0{,}00\%$).
 
-\begin{figure}[b]
-  \centering
-  \includegraphics[width=0.88\columnwidth]{results/figures/det_jpeg50.png}
-  \caption{Curva DET comparativa sob compressão JPEG $Q=50$ (conjunto de teste).}
-  \label{fig:det50}
-\end{figure}
-
 % ==============================================================================
-% Folha separada em coluna unica (sem divisao de colunas) para Tabela 2 e graficos largos
+% Pagina 3 (coluna unica): Figura 2 (topo) + Figuras 3 e 4 lado a lado
 % ==============================================================================
 \clearpage
 \onecolumn
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{results/figures/score_distributions.png}
+  \caption{Distribuições de similaridade de cosseno (impostores, \textit{morphs} $\min(A,B)$ e genuínos) e limiares em $\text{FMR}=1\%$ e $0{,}1\%$.}
+  \label{fig:vuln}
+\end{figure}
+
+\vspace{0.8cm}
+
+\noindent
+\begin{minipage}[t]{0.50\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{results/figures/fft_radial_profile.png}
+  \captionof{figure}{Perfil azimutal médio da 2D-FFT e diferença espectral $\Delta = \text{Morph} - \text{Bona Fide}$.}
+  \label{fig:fft}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.46\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{results/figures/det_jpeg50.png}
+  \captionof{figure}{Curva DET comparativa sob compressão JPEG $Q=50$ (conjunto de teste).}
+  \label{fig:det50}
+\end{minipage}
+
+% ==============================================================================
+% Pagina 4 (coluna unica): Tabela 2 + Figuras 5 e 6
+% ==============================================================================
+\clearpage
 
 \input{results/tables/final_comparison.tex}
 
