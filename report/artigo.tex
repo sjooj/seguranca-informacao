@@ -7,11 +7,14 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{placeins}
+\usepackage{float}
 \usepackage{caption}
+\usepackage{titlesec}
 \usepackage{hyperref}
 
 \captionsetup{font=small,labelfont=bf}
+\titleformat*{\section}{\large\bfseries\raggedright}
+\titleformat*{\subsection}{\normalsize\bfseries\raggedright}
 \setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
 \setlength{\dbltextfloatsep}{12pt plus 2pt minus 2pt}
 
@@ -39,7 +42,10 @@ Este artigo responde a quatro perguntas de pesquisa: \textbf{RQ1} (qual a vulner
 \section{Revisão da Literatura}
 Scherhag et al.~\cite{scherhag2017biometric} formalizaram a métrica \textit{Mated Morph Presentation Match Rate} (MMPMR) para medir a fração de \textit{morphs} $M(A, B)$ aceitos simultaneamente para ambos os progenitores no limiar $\tau$:
 \begin{equation}
-\text{MMPMR}(\tau) = \frac{1}{M} \sum_{m=1}^{M} \mathbb{I}\!\left[\min\!\left(s(M_m, P_{A_m}),\; s(M_m, P_{B_m})\right) \ge \tau\right].
+\begin{aligned}
+\text{MMPMR}(\tau) = \frac{1}{M} \sum_{m=1}^{M} \mathbb{I}\Big[\min\big(&s(M_m, P_{A_m}), \\
+&s(M_m, P_{B_m})\big) \ge \tau\Big].
+\end{aligned}
 \end{equation}
 Raghavendra et al.~\cite{raghavendra2016detecting} inauguraram a linha de S-MAD baseada em descritores de micro-textura (LBP/BSIF + SVM). Revisões subsequentes~\cite{scherhag2019face,venkatesh2021face} destacam a necessidade de pareamento por similaridade/gênero~\cite{sarkar2020vulnerability}, particionamento \textit{subject-disjoint}, avaliação sob pós-processamento~\cite{neubert2018extended} e adoção das métricas padronizadas pelas normas ISO/IEC 30107-3~\cite{iso30107_3} e ISO/IEC 20059~\cite{iso20059} (APCER/MACER, BPCER, EER, $\text{BPCER}_{10}$, $\text{BPCER}_{20}$ e curvas DET).
 
@@ -49,9 +55,9 @@ Utilizou-se o \textit{Face Research Lab London Set} (FRLL v5)~\cite{debruine2017
 
 Dentro de cada partição, os \texttt{top-5} pares mais similares do mesmo gênero (via \textit{embeddings} FaceNet \texttt{vggface2}~\cite{schroff2015facenet}) foram combinados ($\alpha=0{,}5$) por triangulação de Delaunay e \textit{warp} afim OpenCV sobre os 189 \textit{landmarks} + 8 pontos de borda, totalizando 329 \textit{morphs} e 204 \textit{bona fides} (533 imagens: 324 treino, 101 validação, 108 teste), todos recortados em $224\times 224$ PNG via MTCNN (Figura~\ref{fig:morphs}).
 
-\begin{figure}[tbp]
+\begin{figure}[t]
   \centering
-  \includegraphics[width=0.95\columnwidth]{results/figures/sample_morphs.png}
+  \includegraphics[width=0.92\columnwidth]{results/figures/sample_morphs.png}
   \caption{Exemplos de \textit{morphs} gerados sobre os 189 \textit{landmarks} do FRLL ($\alpha=0{,}5$, $224\times 224$).}
   \label{fig:morphs}
 \end{figure}
@@ -70,7 +76,7 @@ Comparam-se quatro detectores no mesmo conjunto de teste ($N=108$: 42 \textit{bo
 \subsection{Vulnerabilidade Biométrica (RQ1)}
 Utilizando fotos neutras/\textit{morphs} como cadastro e fotos sorrindo como \textit{probe} (102 genuínos, 5.108 impostores do mesmo gênero e 329 \textit{morphs}), a Tabela~\ref{tab:vuln} e a Figura~\ref{fig:vuln} comprovam severa vulnerabilidade em ambos os modelos FaceNet, incluindo transferência \textit{cross-FR} no \texttt{CASIA-WebFace} (independente do pareamento).
 
-\begin{table}[tbp]
+\begin{table}[t]
 \centering
 \caption{Vulnerabilidade biométrica do FaceNet (FRLL, 329 \textit{morphs}).}
 \label{tab:vuln}
@@ -91,7 +97,7 @@ CASIA-WebFace & 0{,}1\% & 0{,}6460 & 0{,}00 & \textbf{70{,}82} \\
 }
 \end{table}
 
-\begin{figure*}[tbp]
+\begin{figure*}[t]
   \centering
   \includegraphics[width=0.92\textwidth]{results/figures/score_distributions.png}
   \caption{Distribuições de similaridade de cosseno (impostores, \textit{morphs} $\min(A,B)$ e genuínos) e limiares em $\text{FMR}=1\%$ e $0{,}1\%$.}
@@ -99,51 +105,95 @@ CASIA-WebFace & 0{,}1\% & 0{,}6460 & 0{,}00 & \textbf{70{,}82} \\
 \end{figure*}
 
 \subsection{Assinatura Espectral e Robustez sob JPEG (RQ2--RQ4)}
-A Figura~\ref{fig:fft} evidencia a atenuação consistente de $-0{,}25$ a $-0{,}38$ na log-potência espectral dos \textit{morphs} para frequências radiais $r \ge 20$. A Figura~\ref{fig:cnn} apresenta a evolução de treino e validação dos modelos neurais, enquanto a Tabela~\ref{tab:smad_robustness} (importada de \texttt{results/tables/final\_comparison.tex}) e as Figuras~\ref{fig:eer}--\ref{fig:det50} sintetizam o desempenho frente à compressão JPEG.
+A Figura~\ref{fig:fft} evidencia a atenuação consistente de $-0{,}25$ a $-0{,}38$ na log-potência espectral dos \textit{morphs} para frequências radiais $r \ge 20$. A Tabela~\ref{tab:smad_robustness} (apresentada na página seguinte em coluna única), juntamente com as Figuras~\ref{fig:det50}--\ref{fig:cnn}, sintetiza o desempenho dos quatro detectores frente à compressão JPEG.
 
-\begin{figure}[tbp]
+Em condição limpa (PNG), LBP+SVM e ResNet18 Limpo atingem separação perfeita (EER 0{,}00\%, AUC 1{,}0000), seguidos por ResNet18 JPEG-Aug (EER 2{,}38\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 0{,}9993) e 2D-FFT (EER 4{,}55\%, AUC 0{,}9971). Sob compressão JPEG, porém, a diferença entre paradigmas torna-se drástica: em $Q=50$, LBP+SVM degrada para EER de 21{,}43\% ($\text{BPCER}_{20}=57{,}14\%$) e 2D-FFT colapsa para 35{,}71\% (AUC 0{,}7125), pois a quantização DCT elimina justamente a micro-textura e as altas frequências exploradas por ambos.
+
+\begin{figure}[b]
   \centering
-  \includegraphics[width=0.96\columnwidth]{results/figures/fft_radial_profile.png}
+  \includegraphics[width=0.95\columnwidth]{results/figures/fft_radial_profile.png}
   \caption{Perfil azimutal médio da 2D-FFT e diferença espectral $\Delta = \text{Morph} - \text{Bona Fide}$.}
   \label{fig:fft}
 \end{figure}
 
-\begin{figure*}[tbp]
-  \centering
-  \includegraphics[width=0.90\textwidth]{results/figures/cnn_training_curves.png}
-  \caption{Curvas de perda (BCE) e EER na validação para ResNet18 Limpo (2C) vs.\ JPEG-Aug (2C+).}
-  \label{fig:cnn}
-\end{figure*}
+A ResNet18 Limpa (2C) mostra resiliência muito superior aos métodos clássicos graças a pistas estruturais de médio alcance, mas ainda sofre degradação monotônica até EER de 6{,}06\% ($\text{BPCER}_{20}=6{,}43\%$) em $Q=50$. Por fim, a modificação \textbf{ResNet18 JPEG-Aug (2C+)} responde positivamente à RQ4: reduz a EER em $Q=75$ pela metade (3{,}03\% $\rightarrow$ 1{,}52\%, $\text{BPCER}_{20}=0{,}00\%$) e zera o erro em $Q=50$ (\textbf{EER 0{,}00\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 1{,}0000}), com custo desprezível em PNG limpo (apenas 1 amostra \textit{bona fide} limítrofe, mantendo $\text{BPCER}_{20}=0{,}00\%$).
 
-\clearpage
-\onecolumn
-\input{results/tables/final_comparison.tex}
-\clearpage
-\twocolumn
-
-Em condição limpa (PNG), LBP+SVM e ResNet18 Limpo atingem separação perfeita (EER 0{,}00\%, AUC 1{,}0000), seguidos por ResNet18 JPEG-Aug (EER 2{,}38\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 0{,}9993) e 2D-FFT (EER 4{,}55\%, AUC 0{,}9971). Sob compressão JPEG, porém, a diferença entre paradigmas torna-se drástica: em $Q=50$, LBP+SVM degrada para EER de 21{,}43\% ($\text{BPCER}_{20}=57{,}14\%$) e 2D-FFT colapsa para 35{,}71\% (AUC 0{,}7125), pois a quantização DCT elimina justamente a micro-textura e as altas frequências exploradas por ambos.
-
-\begin{figure*}[tbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{results/figures/eer_vs_jpeg.png}
-  \caption{Evolução da EER e ROC-AUC no conjunto de teste sob compressão JPEG ($Q \in \{90, 75, 50\}$).}
-  \label{fig:eer}
-\end{figure*}
-
-\begin{figure}[tbp]
+\begin{figure}[b]
   \centering
   \includegraphics[width=0.88\columnwidth]{results/figures/det_jpeg50.png}
   \caption{Curva DET comparativa sob compressão JPEG $Q=50$ (conjunto de teste).}
   \label{fig:det50}
 \end{figure}
 
-A ResNet18 Limpa (2C) mostra resiliência muito superior aos métodos clássicos graças a pistas estruturais de médio alcance, mas ainda sofre degradação monotônica até EER de 6{,}06\% ($\text{BPCER}_{20}=6{,}43\%$) em $Q=50$. Por fim, a modificação \textbf{ResNet18 JPEG-Aug (2C+)} responde positivamente à RQ4: reduz a EER em $Q=75$ pela metade (3{,}03\% $\rightarrow$ 1{,}52\%, $\text{BPCER}_{20}=0{,}00\%$) e zera o erro em $Q=50$ (\textbf{EER 0{,}00\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 1{,}0000}), com custo desprezível em PNG limpo (apenas 1 amostra \textit{bona fide} limítrofe, mantendo $\text{BPCER}_{20}=0{,}00\%$).
+% ==============================================================================
+% Folha separada em coluna unica (sem divisao de colunas) para Tabela 2 e graficos largos
+% ==============================================================================
+\clearpage
+\onecolumn
 
-\FloatBarrier
+\input{results/tables/final_comparison.tex}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{results/figures/eer_vs_jpeg.png}
+  \caption{Evolução da EER e ROC-AUC no conjunto de teste sob compressão JPEG ($Q \in \{90, 75, 50\}$).}
+  \label{fig:eer}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.84\textwidth]{results/figures/cnn_training_curves.png}
+  \caption{Curvas de perda (BCE) e EER na validação para ResNet18 Limpo (2C) vs.\ JPEG-Aug (2C+).}
+  \label{fig:cnn}
+\end{figure}
+
+\clearpage
+\twocolumn
+
 \section{Conclusões e Trabalhos Futuros}
 Os resultados comprovam que reconhecedores faciais de altíssima acurácia nominal permanecem altamente vulneráveis ao \textit{face morphing} (MMPMR de 88{,}15\% a 91{,}49\% em $\text{FMR}=1\%$) e que detectores S-MAD clássicos perdem drástica eficácia sob compressão JPEG realista. A adoção de \textit{transfer learning} (ResNet18) combinada a compressão JPEG estocástica no treinamento mostrou-se altamente eficaz, reduzindo a EER em $Q=50$ de 6{,}06\% para 0{,}00\% sem comprometer o ponto operacional $\text{BPCER}_{20}=0{,}00\%$ em imagens limpas. Como trabalhos futuros, destacam-se a avaliação \textit{cross-generator} com FRLL-Morphs (WebMorph e StyleGAN2), testes sob canal físico \textit{print-and-scan} e integração com detectores diferenciais (D-MAD).
 
-\bibliographystyle{plain}
-\bibliography{references}
+\begin{thebibliography}{13}
+
+\bibitem{debruine2017frll}
+L.~M. DeBruine e B.~C. Jones, ``Face Research Lab London Set,'' Figshare Dataset, DOI: 10.6084/m9.figshare.5047666.v5, 2017.
+
+\bibitem{ferrara2014magic}
+M.~Ferrara, A.~Franco e D.~Maltoni, ``The Magic Passport,'' em \textit{IEEE International Joint Conference on Biometrics (IJCB)}, pp.~1--7, 2014.
+
+\bibitem{he2016resnet}
+K.~He, X.~Zhang, S.~Ren e J.~Sun, ``Deep Residual Learning for Image Recognition,'' em \textit{IEEE CVPR}, pp.~770--778, 2016.
+
+\bibitem{icao9303}
+ICAO, \textit{Doc 9303: Machine Readable Travel Documents -- Part 9: Deployment of Biometric Identification and Electronic Storage of Data in eMRTDs}, 2021.
+
+\bibitem{iso30107_3}
+ISO/IEC, \textit{ISO/IEC 30107-3: Information Technology -- Biometric Presentation Attack Detection -- Part 3: Testing and Reporting}, 2017.
+
+\bibitem{iso20059}
+ISO/IEC, \textit{ISO/IEC 20059: Information Technology -- Methodologies to Evaluate the Resistance of Biometric Recognition Systems to Morphing Attacks}, 2025.
+
+\bibitem{neubert2018extended}
+T.~Neubert, A.~Makrushin, M.~Hildebrandt, C.~Kraetzer e J.~Dittmann, ``Extended StirTrace Benchmarking of Biometric and Forensic Qualities of Morphed Face Images,'' \textit{IET Biometrics}, vol.~7, n.~4, pp.~325--332, 2018.
+
+\bibitem{raghavendra2016detecting}
+R.~Raghavendra, K.~B. Raja e C.~Busch, ``Detecting Morphed Face Images,'' em \textit{IEEE BTAS}, pp.~1--7, 2016.
+
+\bibitem{sarkar2020vulnerability}
+E.~Sarkar, P.~Korshunov, L.~Colbois e S.~Marcel, ``Vulnerability Analysis of Face Morphing Attacks from Landmarks and Generative Adversarial Networks,'' arXiv:2012.05344, 2020.
+
+\bibitem{scherhag2017biometric}
+U.~Scherhag et~al., ``Biometric Systems under Morphing Attacks: Assessment of Morphing Techniques and Vulnerability Reporting,'' em \textit{BIOSIG}, pp.~1--7, 2017.
+
+\bibitem{scherhag2019face}
+U.~Scherhag, C.~Rathgeb, J.~Merkle, R.~Breithaupt e C.~Busch, ``Face Recognition Systems Under Morphing Attacks: A Survey,'' \textit{IEEE Access}, vol.~7, pp.~23012--23026, 2019.
+
+\bibitem{schroff2015facenet}
+F.~Schroff, D.~Kalenichenko e J.~Philbin, ``FaceNet: A Unified Embedding for Face Recognition and Clustering,'' em \textit{IEEE CVPR}, pp.~815--823, 2015.
+
+\bibitem{venkatesh2021face}
+S.~Venkatesh, R.~Ramachandra, K.~Raja e C.~Busch, ``Face Morphing Attack Generation and Detection: A Comprehensive Survey,'' \textit{IEEE Trans. on Technology and Society}, vol.~2, n.~3, pp.~128--145, 2021.
+
+\end{thebibliography}
 
 \end{document}

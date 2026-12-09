@@ -74,11 +74,11 @@ def format_markdown_table(df: pd.DataFrame) -> str:
 
 def format_latex_table(df: pd.DataFrame) -> str:
     lines = [
-        r"\begin{table}[p]",
+        r"\begin{table}[H]",
         r"\centering",
         r"\caption{Comparação de desempenho dos detectores S-MAD no conjunto de teste (\textit{subject-disjoint}) sob condição limpa (PNG) e compressão JPEG ($Q \in \{90, 75, 50\}$).}",
         r"\label{tab:smad_robustness}",
-        r"\normalsize",
+        r"\small",
         r"\begin{tabular}{llcccc}",
         r"\toprule",
         r"Modelo & Condição & EER (\%) $\downarrow$ & $\text{BPCER}_{10}$ (\%) $\downarrow$ & $\text{BPCER}_{20}$ (\%) $\downarrow$ & AUC $\uparrow$ \\",
