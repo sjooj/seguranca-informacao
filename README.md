@@ -20,7 +20,7 @@ Todas as métricas de detecção seguem as normas **ISO/IEC 30107-3** e **ISO/IE
   - DOI oficial (Figshare v5): https://doi.org/10.6084/m9.figshare.5047666.v5
   - Contém 102 sujeitos (53 masculino, 49 feminino), fotos frontais `neutral_front` (`*_03.jpg`) e `smiling_front` (`*_08.jpg`), metadados demográficos (`london_faces_info.csv`) e **189 landmarks oficiais** (`.tem`).
 - **Base de *Morphs*:**
-  - **Gerador Reprodutível Integrado (`opencv_delaunay`):** Pareamento *same-gender top-5* mais similares via FaceNet dentro de cada split *subject-disjoint*, seguido de triangulação de Delaunay + *warp* afim OpenCV ($\alpha = 0{,}5$) sobre os 189 landmarks oficiais (328 morphs, 532 faces alinhadas `224×224` PNG sem perdas).
+  - **Gerador Reprodutível Integrado (`opencv_delaunay`):** Pareamento *same-gender top-5* mais similares via FaceNet dentro de cada split *subject-disjoint*, seguido de triangulação de Delaunay + *warp* afim OpenCV ($\alpha = 0{,}5$) sobre os 189 landmarks oficiais (329 morphs, 533 faces alinhadas `224×224` PNG sem perdas).
   - **Suporte Opcional a *Cross-Generator*:** **FRLL-Morphs** (Idiap Research Institute): https://www.idiap.ch/en/dataset/frll-morphs. Caso possua acesso acadêmico, basta extrair as subpastas de morphs em `data/raw/frll_morphs/` e reexecutar `src/01_prepare_data.py`.
 
 ---
@@ -88,8 +88,16 @@ python -m pytest -v
 
 Todos os scripts usam `SEED = 42` fixa e protocolo 100% *subject-disjoint* (`61` sujeitos treino / `20` validação / `21` teste; zero interseção entre partições).
 
+Em servidores Linux com GPU, basta executar o script automatizado (desacoplado via `nohup`):
+
 ```bash
-# Task 1: Download automático do FRLL, geração dos 328 morphs, recorte 224x224 e split
+./run_all.sh
+```
+
+Ou rodar etapa por etapa manualmente:
+
+```bash
+# Task 1: Download automático do FRLL, geração dos morphs, recorte 224x224 e split
 python -m src.01_prepare_data
 
 # Task 2 (Experimento 1): Vulnerabilidade biométrica (FaceNet VGGFace2 & CASIA-WebFace)
@@ -103,35 +111,32 @@ python -m src.04_smad_fft
 
 # Task 5 (Experimentos 2C & 2C+ — Recomendado executar na máquina com GPU):
 python -m src.05_smad_cnn --device cuda --amp --num-workers 4
-# (Em CPU, omita --device cuda --amp ou use --device auto)
 
 # Task 6 (Experimento 3 — Avaliação consolidada dos 4 modelos sob JPEG Q=90, 75, 50):
 python -m src.06_eval_robustness --require-all
 ```
 
-> **Execução parcial sem GPU:** Caso execute `python -m src.06_eval_robustness` (sem `--require-all`) antes do treino das ResNet18, o script avalia automaticamente os modelos já presentes em `results/models/` (LBP e 2D-FFT). Após treinar `05_smad_cnn.py` na GPU, rode `python -m src.06_eval_robustness --require-all` para regerar automaticamente as tabelas (`final_comparison.{csv,md,tex}`) e figuras (`det_clean.png`, `det_jpeg50.png`, `eer_vs_jpeg.png`) com os 4 modelos.
-
 ---
 
-## Resumo dos Resultados Já Obtidos
+## Resumo dos Resultados Finais
 
-### Experimento 1 — Vulnerabilidade Biométrica (102 sujeitos, 328 morphs, probe `smiling`)
+### Experimento 1 — Vulnerabilidade Biométrica (102 sujeitos, 329 morphs, probe `smiling`)
 
 | Modelo Biométrico | Verif. EER | FNMR | FMR Alvo | Limiar $\tau$ | **MMPMR** |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| FaceNet (`vggface2`) | 0,06% | 0,00% | 1,0% | 0,5043 | **88,41%** |
-| FaceNet (`vggface2`) | 0,06% | 0,00% | 0,1% | 0,6552 | **43,90%** |
-| FaceNet (`casia-webface`) | 0,00% | 0,00% | 1,0% | 0,5523 | **91,77%** |
-| FaceNet (`casia-webface`) | 0,00% | 0,00% | 0,1% | 0,6506 | **69,51%** |
+| FaceNet (`vggface2`) | 0,04% | 0,00% | 1,0% | 0,5041 | **88,15%** |
+| FaceNet (`vggface2`) | 0,04% | 0,00% | 0,1% | 0,6524 | **44,38%** |
+| FaceNet (`casia-webface`) | 0,00% | 0,00% | 1,0% | 0,5517 | **91,49%** |
+| FaceNet (`casia-webface`) | 0,00% | 0,00% | 0,1% | 0,6460 | **70,82%** |
 
-### Experimentos 2 & 3 — Detectores S-MAD sob Compressão JPEG (Conjunto de Teste *Subject-Disjoint*)
+### Experimentos 2 & 3 — Detectores S-MAD sob Compressão JPEG (Conjunto de Teste *Subject-Disjoint*, $N=108$)
 
-| Modelo | Clean (PNG) EER | JPEG Q=90 EER | JPEG Q=75 EER | JPEG Q=50 EER | Clean AUC | Q=50 AUC |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| LBP + SVM (2A) | **0,00%** | 10,61% | 26,19% | 23,81% | 1,0000 | 0,8503 |
-| 2D-FFT (2B) | 2,38% | **4,55%** | **14,29%** | 40,48% | 0,9989 | 0,6753 |
-| ResNet18 Limpo (2C) | *(GPU)* | *(GPU)* | *(GPU)* | *(GPU)* | *(GPU)* | *(GPU)* |
-| ResNet18 JPEG-Aug (2C+) | *(GPU)* | *(GPU)* | *(GPU)* | *(GPU)* | *(GPU)* | *(GPU)* |
+| Modelo | Clean (PNG) EER | JPEG Q=90 EER | JPEG Q=75 EER | JPEG Q=50 EER | Q=50 BPCER20 | Clean AUC | Q=50 AUC |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| LBP + SVM (2A) | **0,00%** | 9,52% | 23,81% | 21,43% | 57,14% | 1,0000 | 0,8561 |
+| 2D-FFT (2B) | 4,55% | 9,52% | 19,05% | 35,71% | 52,38% | 0,9971 | 0,7125 |
+| ResNet18 Limpo (2C) | **0,00%** | **2,38%** | 3,03% | 6,06% | 6,43% | 1,0000 | 0,9935 |
+| ResNet18 JPEG-Aug (2C+) | 2,38% | **2,38%** | **1,52%** | **0,00%** | **0,00%** | 0,9993 | **1,0000** |
 
 ---
 
