@@ -1,0 +1,18 @@
+{
+  "selected_config": "LinearSVC(C=0.001)",
+  "feature_dim": 864,
+  "val": {
+    "EER": 0.0,
+    "EER_threshold": -0.0707398496747846,
+    "BPCER10": 0.0,
+    "BPCER20": 0.0,
+    "AUC": 1.0
+  },
+  "test_clean": {
+    "EER": 0.0,
+    "EER_threshold": 0.01100053813994947,
+    "BPCER10": 0.0,
+    "BPCER20": 0.0,
+    "AUC": 1.0
+  }
+}

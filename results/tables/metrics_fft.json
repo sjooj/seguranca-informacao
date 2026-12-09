@@ -1,0 +1,18 @@
+{
+  "selected_config": "RBF-SVC(C=0.01)",
+  "feature_dim": 112,
+  "val": {
+    "EER": 0.0,
+    "EER_threshold": 0.5004614164064943,
+    "BPCER10": 0.0,
+    "BPCER20": 0.0,
+    "AUC": 1.0
+  },
+  "test_clean": {
+    "EER": 0.045454545454545414,
+    "EER_threshold": 0.6797954889729978,
+    "BPCER10": 0.0,
+    "BPCER20": 0.016666666666666594,
+    "AUC": 0.9971139971139972
+  }
+}
