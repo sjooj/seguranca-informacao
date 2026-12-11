@@ -20,8 +20,8 @@
 
 \title{\textbf{Avaliação de Vulnerabilidade Biométrica e Robustez de Detectores S-MAD contra Ataques de Face Morphing sob Compressão JPEG}}
 \author{
-  Autor(es) — Disciplina de Segurança da Informação \\
-  \small Análise Forense Digital e Biometria
+  José Vanderlei \\
+  \small Disciplina de Segurança da Informação
 }
 \date{Dezembro de 2026}
 
@@ -33,23 +33,58 @@ Ataques de \textit{face morphing} comprometem a segurança de sistemas de reconh
 \end{abstract}
 
 \section{Introdução}
-A expansão de sistemas automatizados de reconhecimento facial em controles fronteiriços (\textit{eGates}), emissão de passaportes eletrônicos (eMRTDs, regidos pelo ICAO Doc 9303~\cite{icao9303}) e processos digitais de verificação de identidade (KYC) tornou o ataque de \textit{face morphing} uma preocupação central de segurança. Formulado por Ferrara et al.~\cite{ferrara2014magic} como \textit{The Magic Passport}, o ataque mescla duas faces distintas em uma única imagem capaz de autenticar ambos os indivíduos.
 
-Detectores forenses de imagem única (\textit{Single-Image Morphing Attack Detection} --- S-MAD) buscam identificar vestígios sutis da manipulação ainda na etapa de submissão da fotografia. Contudo, na prática, imagens enviadas a portais web e armazenadas em chips de passaportes sofrem compressão JPEG com perdas, o que elimina pistas de alta frequência e compromete detectores treinados apenas em imagens limpas~\cite{neubert2018extended,venkatesh2021face}.
+A verificação biométrica facial consolidou-se como um dos principais mecanismos de autenticação em infraestrutura crítica, sendo amplamente empregada em portões automatizados de controle fronteiriço (\textit{Automatic Border Control} --- \textit{eGates}), na emissão de passaportes eletrônicos (\textit{electronic Machine Readable Travel Documents} --- eMRTDs, especificados pelo ICAO Doc 9303~\cite{icao9303}) e em processos digitais de cadastro e conformidade financeira (\textit{Know Your Customer} --- KYC). O avanço de redes neurais profundas para extração de representações faciais levou as taxas de erro de verificação em condições controladas a patamares próximos de zero. Paradoxalmente, essa alta confiabilidade operacional ampliou o impacto potencial de ataques direcionados à etapa de cadastramento (\textit{enrollment}), nos quais a imagem de referência armazenada no documento oficial é manipulada antes de sua emissão.
 
-Este artigo responde a quatro perguntas de pesquisa: \textbf{RQ1} (qual a vulnerabilidade real de sistemas FaceNet via MMPMR?), \textbf{RQ2} (como comparam LBP, 2D-FFT e ResNet18 em condição limpa sob protocolo \textit{subject-disjoint}?), \textbf{RQ3} (como a compressão JPEG $Q \in \{90, 75, 50\}$ degrada cada paradigma?) e \textbf{RQ4} (o treinamento da ResNet18 com compressão JPEG estocástica recupera a robustez sem perder acurácia no cenário limpo?).
+Entre essas ameaças, o ataque de \textit{face morphing} ocupa posição de destaque pela facilidade de execução e pela gravidade das consequências de segurança. Introduzido formalmente por Ferrara, Franco e Maltoni~\cite{ferrara2014magic} sob o conceito de \textit{The Magic Passport}, o ataque consiste em combinar geometricamente e fotometricamente as fotografias de dois indivíduos distintos --- tipicamente um cúmplice sem antecedentes ou restrições legais e um indivíduo procurado ou impedido de viajar --- produzindo uma única fotografia sintética de aparência natural. Quando essa imagem é aceita no processo de emissão do documento, o passaporte legítimo passa a armazenar um vetor biométrico intermediário suficientemente próximo de ambos os progenitores. Como resultado, o cúmplice obtém o documento legalmente e o segundo indivíduo consegue utilizá-lo para transpor fronteiras ou autenticar-se em sistemas automáticos, burlando listas de vigilância e quebrando o princípio fundamental da biometria de associação unívoca entre documento e titular~\cite{scherhag2019face}.
+
+No cenário operacional real, a superfície de ataque varia conforme o fluxo de captura fotográfica adotado por cada jurisdição ou serviço. Embora países como o Brasil mitiguem parte significativa desse risco na emissão de passaportes ao exigir captura fotográfica ao vivo em postos oficiais sob supervisão de agentes, diversos países europeus, processos consulares de visto, sistemas de renovação \textit{online} e plataformas remotas de \textit{onboarding} bancário ainda aceitam fotografias impressas ou digitais submetidas diretamente pelo requerente~\cite{venkatesh2021face}. Nessas situações, a inspeção visual humana mostra-se comprovadamente insuficiente, uma vez que avaliadores humanos — mesmo treinados — apresentam elevadas taxas de erro ao tentar distinguir \textit{morphs} bem alinhados de fotografias autênticas~\cite{ferrara2014magic,scherhag2019face}.
+
+Como contramedida automatizada, a literatura divide a detecção de ataques de \textit{morphing} (\textit{Morphing Attack Detection} --- MAD) em duas frentes: a detecção diferencial (D-MAD), que compara a foto do documento a uma captura ao vivo confiável obtida no momento da verificação, e a detecção por imagem única (\textit{Single-Image MAD} --- S-MAD), que analisa exclusivamente a fotografia submetida durante o pedido de emissão do documento, antes mesmo que o documento fraudado seja produzido~\cite{scherhag2019face}. Embora detectores S-MAD apresentem resultados expressivos em bancos laboratoriais armazenados sem perdas (PNG), sua implantação prática esbarra em um obstáculo severo: portais web de submissão e especificações de armazenamento em chips RFID de eMRTDs impõem limites estritos de tamanho de arquivo, submetendo as fotografias a compressão JPEG com perdas~\cite{icao9303,neubert2018extended}. A quantização de coeficientes da Transformada Discreta do Cosseno (DCT) atua como um filtro passa-baixas que apaga exatamente os vestígios sutis de micro-textura e de atenuação espectral nos quais muitos detectores forenses se apoiam.
+
+Diante desse contexto, este trabalho conduz uma avaliação empírica controlada e reprodutível orientada por quatro questões norteadoras:
+\begin{enumerate}
+  \item Qual é o grau real de vulnerabilidade de sistemas modernos de reconhecimento facial (\textit{FaceNet} pré-treinado em \texttt{VGGFace2} e \texttt{CASIA-WebFace}) frente a ataques de \textit{face morphing}, quantificado em limiares operacionais rigorosos de $\text{FMR}=1\%$ e $0{,}1\%$?
+  \item Sob um protocolo estritamente \textit{subject-disjoint}, qual é o desempenho comparativo em imagens limpas (PNG) entre detectores S-MAD representantes de três paradigmas distintos --- textura espacial (Multi-scale Uniform LBP + SVM), domínio da frequência (Perfil Azimutal da 2D-FFT + SVM) e aprendizado profundo (ResNet18)?
+  \item De que maneira a compressão JPEG em diferentes níveis de qualidade ($Q \in \{90, 75, 50\}$) degrada o desempenho operacional de cada um desses paradigmas?
+  \item O treinamento do detector neural (ResNet18) com \textit{data augmentation} baseado em compressão JPEG estocástica ($Q \in [40, 95]$) é capaz de recuperar a robustez em cenários comprimidos sem comprometer a acurácia em imagens limpas?
+\end{enumerate}
 
 \section{Revisão da Literatura}
-Scherhag et al.~\cite{scherhag2017biometric} formalizaram a métrica \textit{Mated Morph Presentation Match Rate} (MMPMR) para medir a fração de \textit{morphs} $M(A, B)$ aceitos simultaneamente para ambos os progenitores no limiar $\tau$:
+
+\subsection{Ataques de Face Morphing e Vulnerabilidade Biométrica}
+
+A geração clássica de imagens \textit{morphed} baseada em pontos fiduciais (\textit{landmark-based morphing}), popularizada no contexto biométrico por Ferrara et al.~\cite{ferrara2014magic}, envolve quatro etapas principais: (i) detecção ou anotação de pontos anatômicos correspondentes nas faces de origem $A$ e $B$ (olhos, sobrancelhas, nariz, lábios e contorno facial); (ii) cálculo da geometria intermediária $P_M = (1-\alpha)P_A + \alpha P_B$, com fator de mistura tipicamente definido em $\alpha = 0{,}5$ para equilibrar a contribuição de ambas as identidades; (iii) triangulação de Delaunay sobre $P_M$ acompanhada de deformação afim (\textit{affine warping}) de cada triângulo das imagens $A$ e $B$ para o espaço geométrico comum; e (iv) combinação linear das intensidades de pixel (\textit{alpha blending}). Embora arquiteturas generativas como GANs e modelos de difusão também sejam exploradas recentemente~\cite{sarkar2020vulnerability,venkatesh2021face}, métodos baseados em \textit{landmarks} permanecem altamente relevantes por preservarem com fidelidade a identidade biométrica de ambos os progenitores e apresentarem elevadas taxas de sucesso contra reconhecedores modernos.
+
+Para mensurar objetivamente a suscetibilidade de um sistema de reconhecimento facial a esse ataque, Scherhag et al.~\cite{scherhag2017biometric} propuseram a métrica \textit{Mated Morph Presentation Match Rate} (MMPMR). Diferentemente de comparações biométricas usuais, um ataque de \textit{morphing} somente cumpre seu propósito se o documento $M(A, B)$ for aceito simultaneamente para o sujeito $A$ e para o sujeito $B$ sob o mesmo limiar de decisão $\tau$:
 \begin{equation}
 \begin{aligned}
 \text{MMPMR}(\tau) = \frac{1}{M} \sum_{m=1}^{M} \mathbb{I}\Big[\min\big(&s(M_m, P_{A_m}), \\
-&s(M_m, P_{B_m})\big) \ge \tau\Big].
+&s(M_m, P_{B_m})\big) \ge \tau\Big],
 \end{aligned}
 \end{equation}
-Raghavendra et al.~\cite{raghavendra2016detecting} inauguraram a linha de S-MAD baseada em descritores de micro-textura (LBP/BSIF + SVM). Revisões subsequentes~\cite{scherhag2019face,venkatesh2021face} destacam a necessidade de pareamento por similaridade/gênero~\cite{sarkar2020vulnerability}, particionamento \textit{subject-disjoint}, avaliação sob pós-processamento~\cite{neubert2018extended} e adoção das métricas padronizadas pelas normas ISO/IEC 30107-3~\cite{iso30107_3} e ISO/IEC 20059~\cite{iso20059} (APCER/MACER, BPCER, EER, $\text{BPCER}_{10}$, $\text{BPCER}_{20}$ e curvas DET).
+onde $s(\cdot,\cdot)$ denota a pontuação de similaridade entre a imagem de cadastro $M_m$ e as respectivas capturas \textit{probe} $P_{A_m}$ e $P_{B_m}$, e $\tau$ é calibrado sobre comparações de impostores (\textit{non-mated}) em taxas de falsa aceitação padronizadas (tipicamente $\text{FMR} = 1\%$ ou $\text{FMR} = 0{,}1\%$, conforme diretrizes da Frontex para controles fronteiriços automatizados).
+
+Estudos abrangentes de Scherhag et al.~\cite{scherhag2019face} e Sarkar et al.~\cite{sarkar2020vulnerability} evidenciaram dois aspectos metodológicos determinantes na construção de benchmarks confiáveis. Primeiro, o pareamento aleatório de indivíduos gera \textit{morphs} com fortes artefatos geométricos e baixa semelhança biométrica, subestimando a ameaça real e facilitando artificialmente a detecção; um atacante real seleciona cúmplices do mesmo gênero e com elevada similaridade facial. Segundo, ao avaliar detectores de \textit{morphing}, é indispensável adotar particionamento estritamente \textit{subject-disjoint}, garantindo que nenhum indivíduo presente no treinamento apareça na validação ou no teste — nem como imagem \textit{bona fide}, nem como progenitor de um \textit{morph} — de modo a impedir que classificadores memorizem identidades em vez de artefatos de manipulação.
+
+\subsection{Paradigmas de Detecção S-MAD}
+
+Conforme a taxonomia consolidada por Venkatesh et al.~\cite{venkatesh2021face}, os detectores S-MAD exploram diferentes assinaturas deixadas pelo processo de geração e podem ser agrupados em três grandes paradigmas complementares:
+
+\begin{itemize}
+  \item \textbf{Descritores de Micro-Textura Espacial:} Introduzidos na detecção de \textit{morphing} por Raghavendra, Raja e Busch~\cite{raghavendra2016detecting} com o uso de \textit{Local Binary Patterns} (LBP) e BSIF acoplados a máquinas de vetores de suporte (SVMs). A hipótese física é que a interpolação bilinear durante o \textit{warping} e a média fotométrica suavizam poros da pele, micro-bordas e o ruído característico do sensor da câmera, alterando a distribuição estatística dos padrões locais de intensidade.
+  \item \textbf{Análise no Domínio da Frequência:} Sob a ótica de processamento de sinais, a interpolação espacial e o \textit{blending} atuam como um filtro passa-baixas bidimensional. Ao transformar a imagem para o domínio da frequência via Transformada Rápida de Fourier 2D (2D-FFT) e calcular o perfil azimutal do espectro de potência, imagens \textit{morphed} tendem a exibir redução sistemática de energia nas médias e altas frequências em comparação a fotografias autênticas~\cite{neubert2018extended,venkatesh2021face}.
+  \item \textbf{Redes Neurais Convolucionais (CNNs):} Modelos profundos pré-treinados em grandes bases visuais (como a família ResNet~\cite{he2016resnet}) e ajustados via \textit{transfer learning} aprendem representações hierárquicas que combinam anomalias locais de textura nas camadas iniciais com inconsistências estruturais e geométricas de médio alcance (tais como desalinhamentos sutis na região ocular, contornos duplicados e \textit{ghosting} periférico na linha do cabelo) nas camadas mais profundas~\cite{venkatesh2021face}.
+\end{itemize}
+
+\subsection{Compressão JPEG e Normatização da Avaliação}
+
+Um dos maiores desafios para a adoção prática de sistemas S-MAD é a sensibilidade a operações legítimas de pós-processamento. No estudo \textit{Extended StirTrace}, Neubert et al.~\cite{neubert2018extended} demonstraram que a compressão JPEG e o redimensionamento degradam drasticamente a separabilidade forense de imagens \textit{morphed}, ao mesmo tempo em que preservam quase intacta a capacidade do \textit{morph} de enganar o sistema de reconhecimento facial. Fisicamente, a compressão JPEG divide a imagem em blocos de $8\times 8$ pixels, aplica a DCT e quantiza severamente os coeficientes de alta frequência; isso atenua o ruído de sensor das fotos \textit{bona fide} (aproximando seu espectro ao de um \textit{morph}) e introduz artefatos periódicos de bloco em ambas as classes. Como mitigação, a literatura recomenda expor detectores neurais a degradações simuladas durante o treinamento (\textit{data augmentation}), induzindo invariância à quantização DCT~\cite{venkatesh2021face}.
+
+Por fim, para assegurar comparabilidade rigorosa entre métodos, a avaliação de detectores S-MAD é regida pelas normas internacionais ISO/IEC 30107-3~\cite{iso30107_3} (detecção de ataques de apresentação biométrica) e ISO/IEC 20059~\cite{iso20059} (avaliação específica de resistência a ataques de \textit{morphing}). Essas normas definem duas taxas de erro fundamentais: a \textit{Attack/Morphing Attack Presentation Classification Error Rate} (APCER/MACER), proporção de ataques classificados erroneamente como autênticos, e a \textit{Bona Fide Presentation Classification Error Rate} (BPCER), proporção de apresentações legítimas rejeitadas como ataque. Como resumo de desempenho, reportam-se a \textit{Equal Error Rate} (EER, ponto em que $\text{APCER}=\text{BPCER}$), os pontos operacionais $\text{BPCER}_{10}$ (BPCER quando $\text{APCER}=10\%$) e $\text{BPCER}_{20}$ (BPCER quando $\text{APCER}=5\%$), a área sob a curva ROC (AUC) e as curvas DET (\textit{Detection Error Trade-off}).
 
 \section{Metodologia}
+
 \subsection{Dataset, Morphing e Protocolo Subject-Disjoint}
 Utilizou-se o \textit{Face Research Lab London Set} (FRLL v5)~\cite{debruine2017frll}, composto por 102 sujeitos (53 masculino, 49 feminino), fotos frontais neutras e sorrindo e 189 \textit{landmarks} oficiais. Os sujeitos foram particionados de forma estratificada por gênero (seed 42) em 60\% treino (61 sujeitos), 20\% validação (20 sujeitos) e 20\% teste (21 sujeitos) \textbf{antes} do pareamento, assegurando interseção nula entre splits.
 
@@ -65,15 +100,15 @@ Dentro de cada partição, os \texttt{top-5} pares mais similares do mesmo gêne
 \subsection{Detectores S-MAD Avaliados}
 Comparam-se quatro detectores no mesmo conjunto de teste ($N=108$: 42 \textit{bona fide}, 66 \textit{morphs}):
 \begin{itemize}
-  \item \textbf{LBP+SVM (2A):} Uniform LBP multi-escala ($R\in\{1,2,3\}, P=8R$) em grade $4\times 4$ (864 atributos) + \texttt{StandardScaler} + SVM (selecionado: \texttt{LinearSVC(C=0.001)}).
-  \item \textbf{2D-FFT (2B):} Perfil azimutal 1D (112 bandas) do log-espectro de potência com janela de Hann 2D + SVM/RF (selecionado: \texttt{RBF-SVC(C=0.01)}).
+  \item \textbf{LBP+SVM (2A):} Uniform LBP multi-escala ($R\in\{1,2,3\}, P=8R$) em grade $4\times 4$ (864 atributos) + \texttt{StandardScaler} + SVM (selecionado na validação: \texttt{LinearSVC(C=0.001)}).
+  \item \textbf{2D-FFT (2B):} Perfil azimutal 1D (112 bandas) do log-espectro de potência com janela de Hann 2D + SVM/RF (selecionado na validação: \texttt{RBF-SVC(C=0.01)}).
   \item \textbf{ResNet18 Limpo (2C):} \textit{Fine-tuning} da ResNet18~\cite{he2016resnet} com \texttt{BCEWithLogitsLoss(pos\_weight)}, AdamW ($\text{lr}=10^{-4}$), \textit{early stopping} na validação (melhor época 8) e \textit{horizontal flip}.
   \item \textbf{ResNet18 JPEG-Aug (2C+):} Mesma configuração de 2C acrescida de compressão JPEG estocástica ($Q \sim \mathcal{U}[40,95]$, $p=0{,}75$) durante o treinamento (melhor época 8).
 \end{itemize}
 
 \section{Experimentos e Discussão}
 
-\subsection{Vulnerabilidade Biométrica (RQ1)}
+\subsection{Vulnerabilidade Biométrica}
 Utilizando fotos neutras/\textit{morphs} como cadastro e fotos sorrindo como \textit{probe} (102 genuínos, 5.108 impostores do mesmo gênero e 329 \textit{morphs}), a Tabela~\ref{tab:vuln} e a Figura~\ref{fig:vuln} comprovam severa vulnerabilidade em ambos os modelos FaceNet, incluindo transferência \textit{cross-FR} no \texttt{CASIA-WebFace} (independente do pareamento).
 
 \begin{table}[t]
@@ -97,15 +132,15 @@ CASIA-WebFace & 0{,}1\% & 0{,}6460 & 0{,}00 & \textbf{70{,}82} \\
 }
 \end{table}
 
-\subsection{Assinatura Espectral e Robustez sob JPEG (RQ2--RQ4)}
+\subsection{Assinatura Espectral e Robustez sob JPEG}
 A Figura~\ref{fig:fft} evidencia a atenuação consistente de $-0{,}25$ a $-0{,}38$ na log-potência espectral dos \textit{morphs} para frequências radiais $r \ge 20$. A Tabela~\ref{tab:smad_robustness} e as Figuras~\ref{fig:det50}--\ref{fig:cnn} (apresentadas nas duas páginas seguintes em largura total) sintetizam o desempenho dos quatro detectores frente à compressão JPEG.
 
 Em condição limpa (PNG), LBP+SVM e ResNet18 Limpo atingem separação perfeita (EER 0{,}00\%, AUC 1{,}0000), seguidos por ResNet18 JPEG-Aug (EER 2{,}38\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 0{,}9993) e 2D-FFT (EER 4{,}55\%, AUC 0{,}9971). Sob compressão JPEG, porém, a diferença entre paradigmas torna-se drástica: em $Q=50$, LBP+SVM degrada para EER de 21{,}43\% ($\text{BPCER}_{20}=57{,}14\%$) e 2D-FFT colapsa para 35{,}71\% (AUC 0{,}7125), pois a quantização DCT elimina justamente a micro-textura e as altas frequências exploradas por ambos.
 
-A ResNet18 Limpa (2C) mostra resiliência muito superior aos métodos clássicos graças a pistas estruturais de médio alcance, mas ainda sofre degradação monotônica até EER de 6{,}06\% ($\text{BPCER}_{20}=6{,}43\%$) em $Q=50$. Por fim, a modificação \textbf{ResNet18 JPEG-Aug (2C+)} responde positivamente à RQ4: reduz a EER em $Q=75$ pela metade (3{,}03\% $\rightarrow$ 1{,}52\%, $\text{BPCER}_{20}=0{,}00\%$) e zera o erro em $Q=50$ (\textbf{EER 0{,}00\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 1{,}0000}), com custo desprezível em PNG limpo (apenas 1 amostra \textit{bona fide} limítrofe, mantendo $\text{BPCER}_{20}=0{,}00\%$).
+A ResNet18 Limpa (2C) mostra resiliência muito superior aos métodos clássicos graças a pistas estruturais de médio alcance, mas ainda sofre degradação monotônica até EER de 6{,}06\% ($\text{BPCER}_{20}=6{,}43\%$) em $Q=50$. Por fim, a modificação \textbf{ResNet18 JPEG-Aug (2C+)} confirma a eficácia da mitigação proposta: reduz a EER em $Q=75$ pela metade (3{,}03\% $\rightarrow$ 1{,}52\%, $\text{BPCER}_{20}=0{,}00\%$) e zera o erro em $Q=50$ (\textbf{EER 0{,}00\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 1{,}0000}), com custo mínimo em PNG limpo (apenas 1 amostra \textit{bona fide} limítrofe em 42, mantendo $\text{BPCER}_{20}=0{,}00\%$). Ressalta-se ainda que, nas curvas de treinamento (Figura~\ref{fig:cnn}), a estocasticidade da compressão JPEG provoca oscilações mais pronunciadas na perda de validação após a convergência inicial, reforçando o papel essencial do \textit{early stopping} na seleção do melhor modelo (época 8).
 
 % ==============================================================================
-% Pagina 3 (coluna unica): Figura 2 (topo) + Figuras 3 e 4 lado a lado
+% Folha separada em coluna unica: Figura 2 (topo) + Figuras 3 e 4 lado a lado
 % ==============================================================================
 \clearpage
 \onecolumn
@@ -135,7 +170,7 @@ A ResNet18 Limpa (2C) mostra resiliência muito superior aos métodos clássicos
 \end{minipage}
 
 % ==============================================================================
-% Pagina 4 (coluna unica): Tabela 2 + Figuras 5 e 6
+% Folha separada em coluna unica: Tabela 2 + Figuras 5 e 6
 % ==============================================================================
 \clearpage
 
@@ -159,7 +194,7 @@ A ResNet18 Limpa (2C) mostra resiliência muito superior aos métodos clássicos
 \twocolumn
 
 \section{Conclusões e Trabalhos Futuros}
-Os resultados comprovam que reconhecedores faciais de altíssima acurácia nominal permanecem altamente vulneráveis ao \textit{face morphing} (MMPMR de 88{,}15\% a 91{,}49\% em $\text{FMR}=1\%$) e que detectores S-MAD clássicos perdem drástica eficácia sob compressão JPEG realista. A adoção de \textit{transfer learning} (ResNet18) combinada a compressão JPEG estocástica no treinamento mostrou-se altamente eficaz, reduzindo a EER em $Q=50$ de 6{,}06\% para 0{,}00\% sem comprometer o ponto operacional $\text{BPCER}_{20}=0{,}00\%$ em imagens limpas. Como trabalhos futuros, destacam-se a avaliação \textit{cross-generator} com FRLL-Morphs (WebMorph e StyleGAN2), testes sob canal físico \textit{print-and-scan} e integração com detectores diferenciais (D-MAD).
+Os resultados comprovam que reconhecedores faciais de altíssima acurácia nominal permanecem altamente vulneráveis ao \textit{face morphing} (MMPMR de 88{,}15\% a 91{,}49\% em $\text{FMR}=1\%$) e que detectores S-MAD clássicos perdem drástica eficácia sob compressão JPEG realista. A adoção de \textit{transfer learning} (ResNet18) combinada a compressão JPEG estocástica no treinamento mostrou-se altamente eficaz, reduzindo a EER em $Q=50$ de 6{,}06\% para 0{,}00\% sem comprometer o ponto operacional $\text{BPCER}_{20}=0{,}00\%$ em imagens limpas. Como trabalhos futuros, destacam-se a validação cruzada em múltiplos \textit{folds} para maior resolução estatística, a avaliação \textit{cross-generator} com FRLL-Morphs (WebMorph e StyleGAN2), testes sob canal físico \textit{print-and-scan} e integração com detectores diferenciais (D-MAD).
 
 \begin{thebibliography}{13}
 
