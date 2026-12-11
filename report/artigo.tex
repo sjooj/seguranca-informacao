@@ -139,6 +139,9 @@ Em condição limpa (PNG), LBP+SVM e ResNet18 Limpo atingem separação perfeita
 
 A ResNet18 Limpa (2C) mostra resiliência muito superior aos métodos clássicos graças a pistas estruturais de médio alcance, mas ainda sofre degradação monotônica até EER de 6{,}06\% ($\text{BPCER}_{20}=6{,}43\%$) em $Q=50$. Por fim, a modificação \textbf{ResNet18 JPEG-Aug (2C+)} confirma a eficácia da mitigação proposta: reduz a EER em $Q=75$ pela metade (3{,}03\% $\rightarrow$ 1{,}52\%, $\text{BPCER}_{20}=0{,}00\%$) e zera o erro em $Q=50$ (\textbf{EER 0{,}00\%, $\text{BPCER}_{20}=0{,}00\%$, AUC 1{,}0000}), com custo mínimo em PNG limpo (apenas 1 amostra \textit{bona fide} limítrofe em 42, mantendo $\text{BPCER}_{20}=0{,}00\%$). Ressalta-se ainda que, nas curvas de treinamento (Figura~\ref{fig:cnn}), a estocasticidade da compressão JPEG provoca oscilações mais pronunciadas na perda de validação após a convergência inicial, reforçando o papel essencial do \textit{early stopping} na seleção do melhor modelo (época 8).
 
+\section{Conclusões e Trabalhos Futuros}
+Os resultados comprovam que reconhecedores faciais de altíssima acurácia nominal permanecem altamente vulneráveis ao \textit{face morphing} (MMPMR de 88{,}15\% a 91{,}49\% em $\text{FMR}=1\%$) e que detectores S-MAD clássicos perdem drástica eficácia sob compressão JPEG realista. A adoção de \textit{transfer learning} (ResNet18) combinada a compressão JPEG estocástica no treinamento mostrou-se altamente eficaz, reduzindo a EER em $Q=50$ de 6{,}06\% para 0{,}00\% sem comprometer o ponto operacional $\text{BPCER}_{20}=0{,}00\%$ em imagens limpas. Como trabalhos futuros, destacam-se a validação cruzada em múltiplos \textit{folds} para maior resolução estatística, a avaliação \textit{cross-generator} com FRLL-Morphs (WebMorph e StyleGAN2), testes sob canal físico \textit{print-and-scan} e integração com detectores diferenciais (D-MAD).
+
 % ==============================================================================
 % Folha separada em coluna unica: Figura 2 (topo) + Figuras 3 e 4 lado a lado
 % ==============================================================================
@@ -191,10 +194,6 @@ A ResNet18 Limpa (2C) mostra resiliência muito superior aos métodos clássicos
 \end{figure}
 
 \clearpage
-\twocolumn
-
-\section{Conclusões e Trabalhos Futuros}
-Os resultados comprovam que reconhecedores faciais de altíssima acurácia nominal permanecem altamente vulneráveis ao \textit{face morphing} (MMPMR de 88{,}15\% a 91{,}49\% em $\text{FMR}=1\%$) e que detectores S-MAD clássicos perdem drástica eficácia sob compressão JPEG realista. A adoção de \textit{transfer learning} (ResNet18) combinada a compressão JPEG estocástica no treinamento mostrou-se altamente eficaz, reduzindo a EER em $Q=50$ de 6{,}06\% para 0{,}00\% sem comprometer o ponto operacional $\text{BPCER}_{20}=0{,}00\%$ em imagens limpas. Como trabalhos futuros, destacam-se a validação cruzada em múltiplos \textit{folds} para maior resolução estatística, a avaliação \textit{cross-generator} com FRLL-Morphs (WebMorph e StyleGAN2), testes sob canal físico \textit{print-and-scan} e integração com detectores diferenciais (D-MAD).
 
 \begin{thebibliography}{13}
 
